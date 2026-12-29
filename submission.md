@@ -127,5 +127,40 @@ REPORT_BAD_MONTH: {"error":"month is not a valid year-month"} [HTTP 400]
 Dán kết quả `git log --oneline`, `git diff --stat <commit đầu> HEAD`, `git status` và `npm run build` (trong `frontend/`). Ghi 1–2 câu nhận xét: có tệp nào bị sửa ngoài phạm vi không.
 
 ```text
-(Dán kết quả tại đây)
+git log --oneline:
+14dfdd2 feat(4.2,4.3): add reschedule with history, cancellation, absentee rule and monthly report
+6bd5527 feat(4.1): fix booking ordering, add category filter and check-in
+509e4a7 docs: add project rules, spec, plan and review sample-agent.diff
+339350b chore: initial starter-kit
+
+git diff --stat 339350b HEAD:
+ AGENTS.md                                          |  32 +++
+ docs/plan.md                                       |  47 +++++
+ docs/spec.md                                       | 114 ++++++++++
+ .../com/fitslot/controller/BookingController.java  |  36 +++-
+ .../com/fitslot/controller/ReportController.java   |  23 ++
+ .../java/com/fitslot/dto/CancelBookingRequest.java |   8 +
+ .../com/fitslot/dto/RescheduleBookingRequest.java  |  12 ++
+ .../java/com/fitslot/model/RescheduleHistory.java  |  61 ++++++
+ .../com/fitslot/repository/BookingRepository.java  |   2 +-
+ .../repository/RescheduleHistoryRepository.java    |   9 +
+ .../java/com/fitslot/service/BookingService.java   | 207 +++++++++++++++++-
+ fitslot-booking/frontend/src/App.jsx               | 233 ++++++++++++++++++++-
+ fitslot-booking/frontend/src/api/bookingsApi.js    |  41 +++-
+ submission.md                                      |  81 +++++--
+ 14 files changed, 882 insertions(+), 24 deletions(-)
+
+npm run build (frontend/):
+vite v5.4.21 building for production...
+✓ 32 modules transformed.
+dist/index.html                   0.41 kB │ gzip:  0.28 kB
+dist/assets/index-D5ARogeF.css    0.97 kB │ gzip:  0.47 kB
+dist/assets/index-s6LN3grF.js   152.06 kB │ gzip: 48.61 kB
+✓ built in 465ms
+
+git status:
+On branch main
+nothing to commit, working tree clean (không có .env, build/, .gradle/, node_modules/).
+
+Nhận xét phạm vi sửa: Tất cả thay đổi chỉ nằm trong tài liệu chuẩn bị (AGENTS.md, docs/spec.md, docs/plan.md), submission.md và các tệp nguồn Backend/Frontend phục vụ 4.1–4.3. Không có tệp nào bị sửa ngoài phạm vi (sample-agent.diff, .env, database/init.sql giữ nguyên).
 ```
