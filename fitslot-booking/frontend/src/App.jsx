@@ -65,10 +65,13 @@ export default function App() {
     loadReport("2026-12");
   }, []);
 
-  async function loadReport(month = reportMonth) {
+  async function loadReport(month = reportMonth, showNotice = false) {
     try {
       const data = await fetchMonthlyReport(month);
       setReportData(data);
+      if (showNotice) {
+        setBanner({ type: "ok", text: `Đã tải báo cáo tháng ${month}` });
+      }
     } catch (err) {
       setBanner({ type: "err", text: err.message });
     }
@@ -97,6 +100,7 @@ export default function App() {
       await checkInBooking(bookingId);
       setBanner({ type: "ok", text: `Đã check-in buổi #${bookingId}` });
       await refreshList();
+      await loadReport();
     } catch (err) {
       setBanner({ type: "err", text: err.message });
     }
@@ -344,7 +348,7 @@ export default function App() {
             value={reportMonth}
             onChange={(e) => setReportMonth(e.target.value)}
           />
-          <button type="button" onClick={() => loadReport(reportMonth)}>Xem báo cáo</button>
+          <button type="button" onClick={() => loadReport(reportMonth, true)}>Xem báo cáo</button>
         </div>
         {reportData && (
           <table>
