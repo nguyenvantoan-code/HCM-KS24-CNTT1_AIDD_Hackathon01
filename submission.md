@@ -1,11 +1,11 @@
 # PHIẾU NỘP BÀI – HACKATHON 01
 
 - **Mã đề:** 03
-- **Họ và tên:**
-- **Lớp:**
-- **Link repository GitHub:**
-- **Hệ điều hành:** (Windows / macOS)
-- **Phiên bản Java, Node.js:**
+- **Họ và tên:Nguyễn Văn Toàn
+- **Lớp:CNTT1
+- **Link repository GitHub:https://github.com/nguyenvantoan-code/HCM-KS24-CNTT1_AIDD_Hackathon01
+- **Hệ điều hành:** Windows
+- **Phiên bản Java, Node.js:** Java 17 (`graalvm-jdk-17.0.12`), Node.js `v22.18.0`
 
 ---
 
@@ -14,7 +14,10 @@
 Ghi đường dẫn các tệp quy ước dự án, đặc tả và kế hoạch trong repository (giảng viên chấm trực tiếp trên các tệp này). Ghi rõ tệp và mục chứa quyết định của bạn về trường hợp học viên vắng mặt (mục 4.3):
 
 ```text
-(Ghi tại đây)
+- Quy ước dự án: `AGENTS.md`
+- Tài liệu đặc tả: `docs/spec.md`
+- Kế hoạch triển khai: `docs/plan.md`
+- Quyết định về trường hợp học viên vắng mặt (mục 4.3): xem mục `4.2. Self-Decided Business Rule: Absentee Member` trong `docs/spec.md` (giữ nguyên chặn check-in/đổi lịch với lỗi 409, xử lý bằng thao tác Huỷ buổi với `cancelledBy = MEMBER`, phạt 100% giá buổi, hoàn 0đ, chuyển sang `CANCELLED` để tính vào báo cáo tháng).
 ```
 
 ---
@@ -65,9 +68,9 @@ Ghi các ca: MEMBER huỷ báo trước 1–2 ngày, huỷ đúng ngày tập, b
 
 | STT | Đoạn mã lỗi | Hậu quả khi chạy thật (ví dụ bằng dữ liệu mẫu) | Cách sửa đúng |
 |---|---|---|---|
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
+| 1 | Trong `BookingService.checkInBooking`: `Booking booking = bookingRepository.findById(bookingId).orElse(null); if (booking == null \|\| booking.getStatus() != BookingStatus.BOOKED) { throw new ApiException(HttpStatus.CONFLICT, ...); }` | Gộp chung trường hợp không tìm thấy với sai trạng thái nên khi check-in buổi không tồn tại sẽ trả về mã `409 Conflict` thay vì `404 Not Found`. **Ví dụ:** `POST /api/bookings/999/check-in` (ID `999` không có trong 22 buổi mẫu) trả về `409` thay vì `404`. | Dùng `findBooking(bookingId)` (hoặc `.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Booking not found"))`) để trả `404` trước, sau đó mới kiểm tra `booking.getStatus() != BookingStatus.BOOKED` để trả `409`. |
+| 2 | Trong `BookingService.rescheduleBooking`: `bookingRepository.findByTrainerIdAndSessionDate(trainer.getId(), newDate).stream()...` | Truy vấn mọi buổi của HLV trong ngày mới kể cả buổi đã `CANCELLED`, dẫn đến chặn nhầm lịch trống dù buổi `CANCELLED` không giữ giờ. **Ví dụ:** Đổi buổi `#7` (HLV `#6` Dang Mai Linh, ngày `2026-12-28 07:00`) sang `2026-12-26 18:00` bị báo lỗi `409` trùng giờ với buổi `#6` (HLV `#6`, `2026-12-26 18:00`) mặc dù buổi `#6` đang ở trạng thái `CANCELLED`. | Dùng `bookingRepository.findByTrainerIdAndSessionDateAndStatusIn(trainer.getId(), newDate, ACTIVE_STATUSES)` để chỉ kiểm tra trùng với các buổi `BOOKED` và `CHECKED_IN`. |
+| 3 | Trong `BookingService.rescheduleBooking`: `int fee = Math.round(booking.getPrice() * percent / 100 / 1000) * 1000;` | Các toán hạng đều là `int` nên phép chia số nguyên `/ 1000` cắt bỏ phần lẻ trước khi `Math.round` chạy, làm sai quy tắc làm tròn lên khi phần lẻ `>= 500` đồng. **Ví dụ:** Đổi buổi `#8` (giá `185.000`, `BOOKED`) sang `07:00` (`10%`): `185000 * 10 / 100 = 18500`, chia nguyên `18500 / 1000 = 18`, trả về phí `18.000` đồng thay vì `19.000` đồng. | Dùng phép tính số thực hoặc cộng nửa bước trước khi chia nguyên: `((booking.getPrice() * percent / 100) + 500) / 1000 * 1000` (hoặc `(int) Math.round((booking.getPrice() * percent / 100.0) / 1000.0) * 1000`). |
 
 ---
 
