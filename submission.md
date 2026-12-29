@@ -53,11 +53,29 @@ CHECKIN_999_NOT_FOUND: {"error":"Booking not found"} [HTTP 404]
 Ghi các ca: đổi sang từng khung giờ (có ca làm tròn phí), trùng giờ HLV, buổi nối tiếp đúng giờ kết thúc, đổi lần 3, ngày hoặc giờ mới sai, buổi hôm nay, xem lịch sử.
 
 ```shell
-(Lệnh hoặc thao tác đã chạy)
+curl.exe -s -X POST "http://localhost:8080/api/bookings/8/reschedule" -H "Content-Type: application/json" -d "{\"newDate\":\"2026-12-26\",\"newStartTime\":\"07:00\"}"
+curl.exe -s -X POST "http://localhost:8080/api/bookings/8/reschedule" -H "Content-Type: application/json" -d "{\"newDate\":\"2026-12-26\",\"newStartTime\":\"12:00\"}"
+curl.exe -s -X POST "http://localhost:8080/api/bookings/7/reschedule" -H "Content-Type: application/json" -d "{\"newDate\":\"2026-12-26\",\"newStartTime\":\"17:00\"}"
+curl.exe -s -X POST "http://localhost:8080/api/bookings/5/reschedule" -H "Content-Type: application/json" -d "{\"newDate\":\"2026-12-23\",\"newStartTime\":\"10:00\"}"
+curl.exe -s -X POST "http://localhost:8080/api/bookings/5/reschedule" -H "Content-Type: application/json" -d "{\"newDate\":\"2026-12-23\",\"newStartTime\":\"10:30\"}"
+curl.exe -s -X POST "http://localhost:8080/api/bookings/9/reschedule" -H "Content-Type: application/json" -d "{\"newDate\":\"2026-12-28\",\"newStartTime\":\"10:00\"}"
+curl.exe -s -X POST "http://localhost:8080/api/bookings/3/reschedule" -H "Content-Type: application/json" -d "{\"newDate\":\"2026-12-25\",\"newStartTime\":\"10:00\"}"
+curl.exe -s -X POST "http://localhost:8080/api/bookings/2/reschedule" -H "Content-Type: application/json" -d "{\"newDate\":\"2026-12-22\",\"newStartTime\":\"10:00\"}"
+curl.exe -s -X POST "http://localhost:8080/api/bookings/2/reschedule" -H "Content-Type: application/json" -d "{\"newDate\":\"2026-12-25\",\"newStartTime\":\"21:30\"}"
+curl.exe -s "http://localhost:8080/api/bookings/8/reschedule-history"
 ```
 
 ```text
-(Kết quả)
+RESCHED_8_10PCT_ROUND: {"booking":{"id":8,...,"sessionDate":"2026-12-26","startTime":"07:00","rescheduleCount":1,"rescheduleFee":19000,...},"fee":19000} [HTTP 200]
+RESCHED_8_20PCT: {"booking":{"id":8,...,"sessionDate":"2026-12-26","startTime":"12:00","rescheduleCount":2,"rescheduleFee":56000,...},"fee":37000} [HTTP 200]
+RESCHED_7_30PCT_ROUND: {"booking":{"id":7,...,"sessionDate":"2026-12-26","startTime":"17:00","rescheduleCount":1,"rescheduleFee":53000,...},"fee":53000} [HTTP 200]
+RESCHED_5_OVERLAP: {"error":"The trainer already has a session at the new time"} [HTTP 409]
+RESCHED_5_BACKTOBACK: {"booking":{"id":5,...,"sessionDate":"2026-12-23","startTime":"10:30","endTime":"12:00","rescheduleCount":1,"rescheduleFee":22000},"fee":22000} [HTTP 200]
+RESCHED_9_3RD_TIME: {"error":"Maximum reschedule limit (2) reached"} [HTTP 409]
+RESCHED_3_TODAY: {"error":"Reschedule must be at least 1 day before the session"} [HTTP 409]
+RESCHED_2_BAD_DATE: {"error":"newDate must be after today"} [HTTP 400]
+RESCHED_2_BAD_TIME: {"error":"The session must start at 06:00 or later and end by 22:00"} [HTTP 400]
+HISTORY_8: {"history":[{"id":1,"bookingId":8,"oldDate":"2026-12-25","oldStartTime":"19:00","newDate":"2026-12-26","newStartTime":"07:00","fee":19000,"rescheduledDate":"2026-12-22"},{"id":2,"bookingId":8,"oldDate":"2026-12-26","oldStartTime":"07:00","newDate":"2026-12-26","newStartTime":"12:00","fee":37000,"rescheduledDate":"2026-12-22"}]} [HTTP 200]
 ```
 
 ---
@@ -67,11 +85,29 @@ Ghi các ca: đổi sang từng khung giờ (có ca làm tròn phí), trùng gi�
 Ghi các ca: MEMBER huỷ báo trước 1–2 ngày, huỷ đúng ngày tập, báo trước từ 3 ngày, GYM huỷ buổi đã đổi lịch, bên huỷ sai, huỷ buổi đã check-in, học viên vắng mặt (theo quyết định của bạn), báo cáo một tháng, báo cáo sai tham số.
 
 ```shell
-(Lệnh hoặc thao tác đã chạy)
+curl.exe -s -X POST "http://localhost:8080/api/bookings/4/cancel" -H "Content-Type: application/json" -d "{\"cancelledBy\":\"MEMBER\"}"
+curl.exe -s -X POST "http://localhost:8080/api/bookings/3/cancel" -H "Content-Type: application/json" -d "{\"cancelledBy\":\"MEMBER\"}"
+curl.exe -s -X POST "http://localhost:8080/api/bookings/19/cancel" -H "Content-Type: application/json" -d "{\"cancelledBy\":\"MEMBER\"}"
+curl.exe -s -X POST "http://localhost:8080/api/bookings/9/cancel" -H "Content-Type: application/json" -d "{\"cancelledBy\":\"GYM\"}"
+curl.exe -s -X POST "http://localhost:8080/api/bookings/2/cancel" -H "Content-Type: application/json" -d "{\"cancelledBy\":\"COACH\"}"
+curl.exe -s -X POST "http://localhost:8080/api/bookings/11/cancel" -H "Content-Type: application/json" -d "{\"cancelledBy\":\"MEMBER\"}"
+curl.exe -s -X POST "http://localhost:8080/api/bookings/3/check-in"
+curl.exe -s -X POST "http://localhost:8080/api/bookings/14/cancel" -H "Content-Type: application/json" -d "{\"cancelledBy\":\"MEMBER\"}"
+curl.exe -s "http://localhost:8080/api/reports/monthly?month=2026-12"
+curl.exe -s "http://localhost:8080/api/reports/monthly?month=2026-13"
 ```
 
 ```text
-(Kết quả)
+CANCEL_4_MEMBER_1DAY: {"booking":{"id":4,"status":"CANCELLED","cancelFee":66000,"refundAmount":154000,"cancelledBy":"MEMBER","cancelledDate":"2026-12-22",...}} [HTTP 200]
+CANCEL_3_MEMBER_SAMEDAY: {"booking":{"id":3,"status":"CANCELLED","cancelFee":150000,"refundAmount":150000,"cancelledBy":"MEMBER","cancelledDate":"2026-12-22",...}} [HTTP 200]
+CANCEL_19_MEMBER_3PLUS: {"booking":{"id":19,"status":"CANCELLED","cancelFee":0,"refundAmount":250000,"cancelledBy":"MEMBER","cancelledDate":"2026-12-22",...}} [HTTP 200]
+CANCEL_9_GYM_RESCHED: {"booking":{"id":9,"status":"CANCELLED","rescheduleFee":45000,"cancelFee":0,"refundAmount":195000,"cancelledBy":"GYM","cancelledDate":"2026-12-22",...}} [HTTP 200]
+CANCEL_2_BAD_BY: {"error":"cancelledBy must be MEMBER or GYM"} [HTTP 400]
+CANCEL_11_CHECKED_IN: {"error":"Only BOOKED sessions can be cancelled"} [HTTP 409]
+CHECKIN_CANCELLED_3: {"error":"Only BOOKED sessions can be checked in"} [HTTP 409]
+CANCEL_14_ABSENTEE: {"booking":{"id":14,"sessionDate":"2026-12-19","status":"CANCELLED","cancelFee":250000,"refundAmount":0,"cancelledBy":"MEMBER","cancelledDate":"2026-12-22",...}} [HTTP 200]
+REPORT_2026_12: {"categories":[{"checkedInCount":2,"cancelledCount":2,"category":"YOGA","revenue":415000},{"checkedInCount":0,"cancelledCount":3,"category":"BOXING","revenue":316000},{"checkedInCount":3,"cancelledCount":3,"category":"FITNESS","revenue":960000}],"month":"2026-12"} [HTTP 200]
+REPORT_BAD_MONTH: {"error":"month is not a valid year-month"} [HTTP 400]
 ```
 
 ---

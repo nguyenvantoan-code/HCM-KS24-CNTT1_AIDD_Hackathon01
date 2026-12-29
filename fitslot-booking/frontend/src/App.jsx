@@ -1,5 +1,15 @@
 import { useEffect, useState } from "react";
-import { checkInBooking, createBooking, fetchBookings, fetchHealth, fetchTrainers } from "./api/bookingsApi";
+import {
+  cancelBooking,
+  checkInBooking,
+  createBooking,
+  fetchBookings,
+  fetchHealth,
+  fetchMonthlyReport,
+  fetchRescheduleHistory,
+  fetchTrainers,
+  rescheduleBooking,
+} from "./api/bookingsApi";
 
 const INITIAL_FORM = {
   trainerId: "1",
@@ -29,6 +39,13 @@ export default function App() {
   const [form, setForm] = useState(INITIAL_FORM);
   const [filters, setFilters] = useState({ status: "", category: "" });
   const [banner, setBanner] = useState(null);
+  const [rescheduleTarget, setRescheduleTarget] = useState(null);
+  const [rescheduleForm, setRescheduleForm] = useState({ newDate: "", newStartTime: "" });
+  const [historyModal, setHistoryModal] = useState(null);
+  const [cancelTarget, setCancelTarget] = useState(null);
+  const [cancelledBy, setCancelledBy] = useState("MEMBER");
+  const [reportMonth, setReportMonth] = useState("2026-12");
+  const [reportData, setReportData] = useState(null);
 
   async function refreshList(nextFilters = filters) {
     try {
@@ -45,7 +62,17 @@ export default function App() {
     fetchTrainers()
       .then((data) => setTrainers(data.trainers))
       .catch((err) => setBanner({ type: "err", text: err.message }));
+    loadReport("2026-12");
   }, []);
+
+  async function loadReport(month = reportMonth) {
+    try {
+      const data = await fetchMonthlyReport(month);
+      setReportData(data);
+    } catch (err) {
+      setBanner({ type: "err", text: err.message });
+    }
+  }
 
   async function handleCreate(event) {
     event.preventDefault();
@@ -70,6 +97,53 @@ export default function App() {
       await checkInBooking(bookingId);
       setBanner({ type: "ok", text: `Đã check-in buổi #${bookingId}` });
       await refreshList();
+    } catch (err) {
+      setBanner({ type: "err", text: err.message });
+    }
+  }
+
+  function openReschedule(booking) {
+    setRescheduleTarget(booking);
+    setRescheduleForm({ newDate: booking.sessionDate, newStartTime: booking.startTime });
+  }
+
+  async function handleRescheduleSubmit(event) {
+    event.preventDefault();
+    if (!rescheduleTarget) return;
+    try {
+      const data = await rescheduleBooking(rescheduleTarget.id, rescheduleForm);
+      setBanner({
+        type: "ok",
+        text: `Đã đổi lịch buổi #${rescheduleTarget.id} (phí lần này: ${money(data.fee)})`,
+      });
+      setRescheduleTarget(null);
+      await refreshList();
+    } catch (err) {
+      setBanner({ type: "err", text: err.message });
+    }
+  }
+
+  async function handleViewHistory(booking) {
+    try {
+      const data = await fetchRescheduleHistory(booking.id);
+      setHistoryModal({ booking, history: data.history || [] });
+    } catch (err) {
+      setBanner({ type: "err", text: err.message });
+    }
+  }
+
+  async function handleCancelSubmit(event) {
+    event.preventDefault();
+    if (!cancelTarget) return;
+    try {
+      const data = await cancelBooking(cancelTarget.id, cancelledBy);
+      setBanner({
+        type: "ok",
+        text: `Đã huỷ buổi #${cancelTarget.id} (phạt: ${money(data.booking.cancelFee)}, hoàn: ${money(data.booking.refundAmount)})`,
+      });
+      setCancelTarget(null);
+      await refreshList();
+      await loadReport();
     } catch (err) {
       setBanner({ type: "err", text: err.message });
     }
@@ -126,7 +200,7 @@ export default function App() {
         <table>
           <thead>
             <tr>
-              <th>ID</th><th>Huấn luyện viên</th><th>Loại</th><th>Học viên</th><th>Ngày</th><th>Giờ</th><th>Giá buổi</th><th>Trạng thái</th><th>Thao tác</th>
+              <th>ID</th><th>Huấn luyện viên</th><th>Loại</th><th>Học viên</th><th>Ngày</th><th>Giờ</th><th>Giá buổi</th><th>Đổi lịch</th><th>Trạng thái</th><th>Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -139,18 +213,148 @@ export default function App() {
                 <td>{booking.sessionDate}</td>
                 <td>{booking.startTime} - {booking.endTime}</td>
                 <td>{money(booking.price)}</td>
+                <td>
+                  {booking.rescheduleCount > 0
+                    ? `${booking.rescheduleCount} lần (${money(booking.rescheduleFee)})`
+                    : "0"}
+                </td>
                 <td>{STATUS_LABELS[booking.status] || booking.status}</td>
                 <td>
-                  {booking.status === "BOOKED" && (
-                    <button type="button" onClick={() => handleCheckIn(booking.id)}>
-                      Check-in
+                  <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                    {booking.status === "BOOKED" && (
+                      <>
+                        <button type="button" onClick={() => handleCheckIn(booking.id)}>
+                          Check-in
+                        </button>
+                        <button type="button" onClick={() => openReschedule(booking)}>
+                          Đổi lịch
+                        </button>
+                        <button type="button" onClick={() => { setCancelTarget(booking); setCancelledBy("MEMBER"); }}>
+                          Huỷ buổi
+                        </button>
+                      </>
+                    )}
+                    <button type="button" onClick={() => handleViewHistory(booking)}>
+                      Lịch sử
                     </button>
-                  )}
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+      </div>
+
+      {rescheduleTarget && (
+        <div className="card">
+          <h3>Đổi lịch buổi #{rescheduleTarget.id} ({rescheduleTarget.memberName})</h3>
+          <form className="form-grid" onSubmit={handleRescheduleSubmit}>
+            <label>
+              Ngày mới{" "}
+              <input
+                type="date"
+                value={rescheduleForm.newDate}
+                onChange={(e) => setRescheduleForm({ ...rescheduleForm, newDate: e.target.value })}
+              />
+            </label>
+            <label>
+              Giờ mới{" "}
+              <input
+                type="time"
+                step="1800"
+                value={rescheduleForm.newStartTime}
+                onChange={(e) => setRescheduleForm({ ...rescheduleForm, newStartTime: e.target.value })}
+              />
+            </label>
+            <div style={{ display: "flex", gap: "8px", alignItems: "end" }}>
+              <button type="submit">Xác nhận đổi</button>
+              <button type="button" onClick={() => setRescheduleTarget(null)}>Đóng</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {historyModal && (
+        <div className="card">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <h3>Lịch sử đổi lịch buổi #{historyModal.booking.id}</h3>
+            <button type="button" onClick={() => setHistoryModal(null)}>Đóng</button>
+          </div>
+          {historyModal.history.length === 0 ? (
+            <p>Chưa có lịch sử đổi lịch nào được ghi nhận trong hệ thống.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr>
+                  <th>Lần</th><th>Ngày cũ</th><th>Giờ cũ</th><th>Ngày mới</th><th>Giờ mới</th><th>Phí</th><th>Ngày thực hiện</th>
+                </tr>
+              </thead>
+              <tbody>
+                {historyModal.history.map((item, idx) => (
+                  <tr key={item.id}>
+                    <td>{idx + 1}</td>
+                    <td>{item.oldDate}</td>
+                    <td>{item.oldStartTime}</td>
+                    <td>{item.newDate}</td>
+                    <td>{item.newStartTime}</td>
+                    <td>{money(item.fee)}</td>
+                    <td>{item.rescheduledDate}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {cancelTarget && (
+        <div className="card">
+          <h3>Huỷ buổi #{cancelTarget.id} ({cancelTarget.memberName} – {cancelTarget.sessionDate})</h3>
+          <form className="form-grid" onSubmit={handleCancelSubmit}>
+            <label>
+              Bên huỷ{" "}
+              <select value={cancelledBy} onChange={(e) => setCancelledBy(e.target.value)}>
+                <option value="MEMBER">MEMBER (Học viên huỷ / vắng mặt)</option>
+                <option value="GYM">GYM (Phòng tập huỷ)</option>
+              </select>
+            </label>
+            <div style={{ display: "flex", gap: "8px", alignItems: "end" }}>
+              <button type="submit">Xác nhận huỷ</button>
+              <button type="button" onClick={() => setCancelTarget(null)}>Đóng</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      <div className="card">
+        <h3>Báo cáo doanh thu theo tháng</h3>
+        <div className="filter-row" style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+          <input
+            type="month"
+            value={reportMonth}
+            onChange={(e) => setReportMonth(e.target.value)}
+          />
+          <button type="button" onClick={() => loadReport(reportMonth)}>Xem báo cáo</button>
+        </div>
+        {reportData && (
+          <table>
+            <thead>
+              <tr>
+                <th>Loại lớp</th><th>Số buổi đã tập (CHECKED_IN)</th><th>Số buổi bị huỷ (CANCELLED)</th><th>Doanh thu</th>
+              </tr>
+            </thead>
+            <tbody>
+              {reportData.categories.map((row) => (
+                <tr key={row.category}>
+                  <td>{CATEGORY_LABELS[row.category] || row.category}</td>
+                  <td>{row.checkedInCount}</td>
+                  <td>{row.cancelledCount}</td>
+                  <td>{money(row.revenue)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
     </div>
   );
