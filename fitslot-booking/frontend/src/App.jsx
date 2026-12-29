@@ -218,23 +218,23 @@ export default function App() {
                     ? `${booking.rescheduleCount} lần (${money(booking.rescheduleFee)})`
                     : "0"}
                 </td>
-                <td>{STATUS_LABELS[booking.status] || booking.status}</td>
+                <td><span className={`badge ${booking.status}`}>{STATUS_LABELS[booking.status] || booking.status}</span></td>
                 <td>
                   <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
                     {booking.status === "BOOKED" && (
                       <>
-                        <button type="button" onClick={() => handleCheckIn(booking.id)}>
+                        <button type="button" className="sm" onClick={() => handleCheckIn(booking.id)}>
                           Check-in
                         </button>
-                        <button type="button" onClick={() => openReschedule(booking)}>
+                        <button type="button" className="sm secondary" onClick={() => openReschedule(booking)}>
                           Đổi lịch
                         </button>
-                        <button type="button" onClick={() => { setCancelTarget(booking); setCancelledBy("MEMBER"); }}>
+                        <button type="button" className="sm danger" onClick={() => { setCancelTarget(booking); setCancelledBy("MEMBER"); }}>
                           Huỷ buổi
                         </button>
                       </>
                     )}
-                    <button type="button" onClick={() => handleViewHistory(booking)}>
+                    <button type="button" className="sm secondary" onClick={() => handleViewHistory(booking)}>
                       Lịch sử
                     </button>
                   </div>
@@ -246,83 +246,93 @@ export default function App() {
       </div>
 
       {rescheduleTarget && (
-        <div className="card">
-          <h3>Đổi lịch buổi #{rescheduleTarget.id} ({rescheduleTarget.memberName})</h3>
-          <form className="form-grid" onSubmit={handleRescheduleSubmit}>
-            <label>
-              Ngày mới{" "}
-              <input
-                type="date"
-                value={rescheduleForm.newDate}
-                onChange={(e) => setRescheduleForm({ ...rescheduleForm, newDate: e.target.value })}
-              />
-            </label>
-            <label>
-              Giờ mới{" "}
-              <input
-                type="time"
-                step="1800"
-                value={rescheduleForm.newStartTime}
-                onChange={(e) => setRescheduleForm({ ...rescheduleForm, newStartTime: e.target.value })}
-              />
-            </label>
-            <div style={{ display: "flex", gap: "8px", alignItems: "end" }}>
-              <button type="submit">Xác nhận đổi</button>
-              <button type="button" onClick={() => setRescheduleTarget(null)}>Đóng</button>
+        <div className="modal-backdrop" onClick={() => setRescheduleTarget(null)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>Đổi lịch buổi #{rescheduleTarget.id} ({rescheduleTarget.memberName})</h3>
+              <button type="button" className="sm secondary" onClick={() => setRescheduleTarget(null)}>Đóng</button>
             </div>
-          </form>
+            <form className="form-grid" onSubmit={handleRescheduleSubmit}>
+              <label>
+                Ngày mới{" "}
+                <input
+                  type="date"
+                  value={rescheduleForm.newDate}
+                  onChange={(e) => setRescheduleForm({ ...rescheduleForm, newDate: e.target.value })}
+                />
+              </label>
+              <label>
+                Giờ mới{" "}
+                <input
+                  type="time"
+                  step="1800"
+                  value={rescheduleForm.newStartTime}
+                  onChange={(e) => setRescheduleForm({ ...rescheduleForm, newStartTime: e.target.value })}
+                />
+              </label>
+              <div style={{ display: "flex", gap: "8px", alignItems: "end" }}>
+                <button type="submit">Xác nhận đổi</button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 
       {historyModal && (
-        <div className="card">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h3>Lịch sử đổi lịch buổi #{historyModal.booking.id}</h3>
-            <button type="button" onClick={() => setHistoryModal(null)}>Đóng</button>
-          </div>
-          {historyModal.history.length === 0 ? (
-            <p>Chưa có lịch sử đổi lịch nào được ghi nhận trong hệ thống.</p>
-          ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>Lần</th><th>Ngày cũ</th><th>Giờ cũ</th><th>Ngày mới</th><th>Giờ mới</th><th>Phí</th><th>Ngày thực hiện</th>
-                </tr>
-              </thead>
-              <tbody>
-                {historyModal.history.map((item, idx) => (
-                  <tr key={item.id}>
-                    <td>{idx + 1}</td>
-                    <td>{item.oldDate}</td>
-                    <td>{item.oldStartTime}</td>
-                    <td>{item.newDate}</td>
-                    <td>{item.newStartTime}</td>
-                    <td>{money(item.fee)}</td>
-                    <td>{item.rescheduledDate}</td>
+        <div className="modal-backdrop" onClick={() => setHistoryModal(null)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>Lịch sử đổi lịch buổi #{historyModal.booking.id}</h3>
+              <button type="button" className="sm secondary" onClick={() => setHistoryModal(null)}>Đóng</button>
+            </div>
+            {historyModal.history.length === 0 ? (
+              <p>Chưa có lịch sử đổi lịch nào được ghi nhận trong hệ thống.</p>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    <th>Lần</th><th>Ngày cũ</th><th>Giờ cũ</th><th>Ngày mới</th><th>Giờ mới</th><th>Phí</th><th>Ngày thực hiện</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+                </thead>
+                <tbody>
+                  {historyModal.history.map((item, idx) => (
+                    <tr key={item.id}>
+                      <td>{idx + 1}</td>
+                      <td>{item.oldDate}</td>
+                      <td>{item.oldStartTime}</td>
+                      <td>{item.newDate}</td>
+                      <td>{item.newStartTime}</td>
+                      <td>{money(item.fee)}</td>
+                      <td>{item.rescheduledDate}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
         </div>
       )}
 
       {cancelTarget && (
-        <div className="card">
-          <h3>Huỷ buổi #{cancelTarget.id} ({cancelTarget.memberName} – {cancelTarget.sessionDate})</h3>
-          <form className="form-grid" onSubmit={handleCancelSubmit}>
-            <label>
-              Bên huỷ{" "}
-              <select value={cancelledBy} onChange={(e) => setCancelledBy(e.target.value)}>
-                <option value="MEMBER">MEMBER (Học viên huỷ / vắng mặt)</option>
-                <option value="GYM">GYM (Phòng tập huỷ)</option>
-              </select>
-            </label>
-            <div style={{ display: "flex", gap: "8px", alignItems: "end" }}>
-              <button type="submit">Xác nhận huỷ</button>
-              <button type="button" onClick={() => setCancelTarget(null)}>Đóng</button>
+        <div className="modal-backdrop" onClick={() => setCancelTarget(null)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>Huỷ buổi #{cancelTarget.id} ({cancelTarget.memberName} – {cancelTarget.sessionDate})</h3>
+              <button type="button" className="sm secondary" onClick={() => setCancelTarget(null)}>Đóng</button>
             </div>
-          </form>
+            <form className="form-grid" onSubmit={handleCancelSubmit}>
+              <label style={{ gridColumn: "span 2" }}>
+                Bên huỷ{" "}
+                <select value={cancelledBy} onChange={(e) => setCancelledBy(e.target.value)}>
+                  <option value="MEMBER">MEMBER (Học viên huỷ / vắng mặt)</option>
+                  <option value="GYM">GYM (Phòng tập huỷ)</option>
+                </select>
+              </label>
+              <div style={{ display: "flex", gap: "8px", alignItems: "end" }}>
+                <button type="submit" className="danger">Xác nhận huỷ</button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
 
