@@ -27,11 +27,23 @@ Ghi đường dẫn các tệp quy ước dự án, đặc tả và kế hoạch
 Ghi đầu vào và kết quả chạy thật: ca thành công và ca lỗi (VD: thứ tự danh sách sau khi sửa, lọc loại lớp, loại sai, check-in đúng ngày, check-in khác ngày, check-in buổi không tồn tại).
 
 ```shell
-(Lệnh hoặc thao tác đã chạy)
+curl.exe -s "http://localhost:8080/api/bookings"
+curl.exe -s "http://localhost:8080/api/bookings?category=YOGA&status=BOOKED"
+curl.exe -s "http://localhost:8080/api/bookings?category=SWIM"
+curl.exe -s -X POST "http://localhost:8080/api/bookings/1/check-in"
+curl.exe -s -X POST "http://localhost:8080/api/bookings/1/check-in"
+curl.exe -s -X POST "http://localhost:8080/api/bookings/2/check-in"
+curl.exe -s -X POST "http://localhost:8080/api/bookings/999/check-in"
 ```
 
 ```text
-(Kết quả)
+ORDER_TOP4: 18:2026-11-12:08:00:YOGA, 17:2026-11-20:18:00:FITNESS, 16:2026-11-28:09:00:BOXING, 22:2026-12-05:19:30:FITNESS
+FILTER_YOGA_BOOKED: 1:2026-12-22:07:00:YOGA:BOOKED, 8:2026-12-25:19:00:YOGA:BOOKED, 9:2026-12-27:08:00:YOGA:BOOKED, 21:2026-12-30:12:00:YOGA:BOOKED
+INVALID_CAT: {"error":"Invalid category filter"} [HTTP 400]
+CHECKIN_1_OK: {"booking":{"id":1,...,"sessionDate":"2026-12-22","startTime":"07:00","status":"CHECKED_IN",...}} [HTTP 200]
+CHECKIN_1_AGAIN: {"error":"Only BOOKED sessions can be checked in"} [HTTP 409]
+CHECKIN_2_WRONG_DATE: {"error":"Check-in is only allowed on the session date"} [HTTP 409]
+CHECKIN_999_NOT_FOUND: {"error":"Booking not found"} [HTTP 404]
 ```
 
 ---
